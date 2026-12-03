@@ -1,5 +1,6 @@
 // Nonogram solver: exact line solving (forward/backward DP over block placements),
-// constraint propagation to a fixed point, probing, and depth-first search.
+// constraint propagation to a fixed point, probing at every search node, and
+// depth-first search.
 // Deterministic: every budget is a count of line solves, never the wall clock;
 // no randomness, no environment reads beyond the input/output directories.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -314,9 +315,12 @@ function search(p, grid, ctx, depth, dR, dC) {
   const r = propagate(p, grid, dR, dC, ctx);
   if (r === SOLVED) return grid;
   if (r !== STUCK) return null; // contradiction or over budget
-  if (depth === 0) {
-    // Root probing with its own allowance: when it runs out, the deductions
-    // made so far are kept and the search continues branching.
+  {
+    // Probing at every node, with its own allowance: when it runs out, the
+    // deductions made so far are kept and the search continues branching.
+    // Probing only at the root left the mid-size puzzles unsolved: a deeper
+    // node sits closer to a contradiction, so a probe there is cheaper and
+    // more decisive than at the root, and its deductions prune the subtree.
     const saved = ctx.budget;
     ctx.budget = Math.min(ctx.budget, ctx.work + ctx.probeAllowance);
     const pr = probe(p, grid, ctx);
@@ -408,9 +412,9 @@ function nodeBudgetFor(p) {
   return 6000;
 }
 
-// Root-probing allowance (line solves): probing is powerful but expensive,
-// so it gets only a slice of the puzzle's budget. On the largest puzzles it
-// determines almost nothing, so its slice there is small.
+// Probing allowance (line solves) per node visit: probing is powerful but
+// expensive, so each visit gets only a slice of the puzzle's budget. On the
+// largest puzzles it determines almost nothing, so its slice there is small.
 function probeAllowanceFor(p) {
   const cells = p.W * p.H;
   if (cells <= 700) return 15000;

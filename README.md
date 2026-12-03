@@ -10,7 +10,7 @@ An original nonogram solver in a single TypeScript file (`main.ts`, Node 22, bui
 
 - **Exact line solving**: forward/backward DP over block placements, deriving the cells every consistent placement agrees on (with a difference array for fillable cells, so a line solve is O(blocks x length)).
 - **Propagation to a fixed point**: dirty row/column tracking, so a search node only re-solves the lines its branch touched; a line that just became full is verified against its clue at once, so contradictions surface early.
-- **Probing at the root**: every unknown cell tried both ways with dirty-only propagation; contradictions and common deductions are adopted. The probing allowance is a slice of the puzzle's budget.
+- **Probing at every search node**: every unknown cell tried both ways with dirty-only propagation; contradictions and common deductions are adopted. Each node visit gets a probing allowance that is a slice of the puzzle's budget.
 - **Search**: depth-first over line placements — the most constrained line is branched on by enumerating its placements (capped, with a step cap so a line with few placements but a huge placement tree cannot stall the search), falling back to a single cell when a line has too many placements.
 - **Determinism**: every budget is a count of line solves / search nodes / enumeration steps; the program never reads the wall clock, so two runs on the same set write byte-identical outputs. Every instance always gets a format-valid grid, solved or not.
 
